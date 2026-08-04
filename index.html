@@ -1497,6 +1497,7 @@ h2, h3, .panel-header h2, .modal-header h3, .sales-trend-section h3 { font-size:
 }
 .logout-btn:hover { background: rgba(239,68,68,0.18); }
 
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
@@ -7405,6 +7406,169 @@ document.addEventListener('DOMContentLoaded', function() {
   clearAiConversation();
 });
 
+
+
+</script>
+
+<script>
+/* ==================== 云端同步模块（Supabase PostgREST，无 SDK 依赖）==================== */
+var CLOUD_SYNC = {
+  url: 'https://kfkwfubjspkrowisssau.supabase.co',
+  anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtma3dmdWJqc3Brcm93aXNzc2F1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU3ODkxMDQsImV4cCI6MjEwMTM2NTEwNH0.3niQ5UKDUc4y98dI_R0680CAoiYnUKGTHIRoLL0aofI',
+  table: 'dashboard_kv',
+  pollMs: 20000
+};
+var SYNC_KEYS = ['inventory_records_v3','inventory_log_v3','inventory_counter_v3','timeline_edits_v4','inventory_sales_v3_tracker13_20260721'];
+var cloudSyncReady = false;
+var isApplyingRemote = false;
+var cloudLastSeen = {};
+var cloudPushTimer = null;
+
+function cloudSyncEnabled() {
+  return CLOUD_SYNC.url.indexOf('YOUR_PROJECT_REF') === -1 && CLOUD_SYNC.anonKey.indexOf('YOUR_ANON_KEY') === -1;
+}
+function cloudHeaders(prefer) {
+  var h = { 'apikey': CLOUD_SYNC.anonKey, 'Authorization': 'Bearer ' + CLOUD_SYNC.anonKey, 'Content-Type': 'application/json' };
+  if (prefer) h['Prefer'] = prefer;
+  return h;
+}
+function cloudFetchRows(select) {
+  return fetch(CLOUD_SYNC.url + '/rest/v1/' + CLOUD_SYNC.table + '?select=' + select, { headers: cloudHeaders() })
+    .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+}
+function cloudReadLocalValue(key) {
+  try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch(e) { return null; }
+}
+function cloudPushAll() {
+  if (!cloudSyncEnabled() || !cloudSyncReady || isApplyingRemote) return;
+  var now = new Date().toISOString();
+  var rows = [];
+  SYNC_KEYS.forEach(function(k){ rows.push({ key: k, value: cloudReadLocalValue(k), updated_at: now }); });
+  fetch(CLOUD_SYNC.url + '/rest/v1/' + CLOUD_SYNC.table, {
+    method: 'POST', headers: cloudHeaders('resolution=merge-duplicates'), body: JSON.stringify(rows)
+  }).then(function(r){
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    rows.forEach(function(row){ cloudLastSeen[row.key] = row.updated_at; });
+    cloudSetStatus('ok');
+  }).catch(function(e){ console.warn('[云同步] 推送失败:', e); cloudSetStatus('err'); });
+}
+function cloudSchedulePush() {
+  if (!cloudSyncEnabled() || !cloudSyncReady || isApplyingRemote) return;
+  cloudSetStatus('saving');
+  clearTimeout(cloudPushTimer);
+  cloudPushTimer = setTimeout(cloudPushAll, 1000);
+}
+function cloudApplyRows(rows, reason) {
+  isApplyingRemote = true;
+  try {
+    var touched = false;
+    rows.forEach(function(row){
+      if (SYNC_KEYS.indexOf(row.key) === -1 || row.value === null || row.value === undefined) return;
+      localStorage.setItem(row.key, JSON.stringify(row.value));
+      cloudLastSeen[row.key] = row.updated_at;
+      touched = true;
+      if (row.key === 'inventory_records_v3') records = row.value;
+      else if (row.key === 'inventory_log_v3') operationLog = row.value;
+      else if (row.key === 'inventory_counter_v3') recordIdCounter = Number(row.value) || 0;
+      else if (row.key === 'timeline_edits_v4') timelineEdits = row.value;
+      else if (row.key === SALES_KEY) {
+        var s = row.value || {};
+        salesData = s.data || {};
+        salesWeekDates = s.weekDates || [];
+        salesCellMeta = s.cellMeta || {};
+        salesInventoryData = s.inventoryData || {};
+        salesProductInfo = s.productInfo || {};
+        salesPromoData = Array.isArray(s.promoData) ? s.promoData : [];
+      }
+    });
+    if (touched) {
+      localStorage.setItem('inventory_source_version', INVENTORY_SOURCE_VERSION);
+      try { renderAll(); } catch(e) { console.warn(e); }
+      try { if (typeof renderLogTable === 'function') renderLogTable(); } catch(e) {}
+      try { if (typeof renderSalesDashboard === 'function') renderSalesDashboard(); } catch(e) {}
+      if (reason === 'poll' && typeof showToast === 'function') showToast('检测到其他设备的更新，数据已同步', 'success');
+    }
+  } finally { isApplyingRemote = false; }
+}
+function cloudIsUserEditing() {
+  try {
+    if (document.querySelector('#editModal.show, #shipModal.show, #planModal.show, #salesCellModal.show')) return true;
+    if (typeof invEditEnabled !== 'undefined' && invEditEnabled) return true;
+    if (typeof timelineEditEnabled !== 'undefined' && timelineEditEnabled) return true;
+    if (typeof pendingInvEdits !== 'undefined' && Object.keys(pendingInvEdits).length) return true;
+    if (typeof pendingStockEdits !== 'undefined' && Object.keys(pendingStockEdits).length) return true;
+    if (typeof pendingTimelineEdits !== 'undefined' && Object.keys(pendingTimelineEdits).length) return true;
+  } catch(e) {}
+  return false;
+}
+function cloudPoll() {
+  if (!cloudSyncEnabled() || !cloudSyncReady) return;
+  cloudFetchRows('key,updated_at').then(function(meta){
+    var changed = [];
+    meta.forEach(function(m){
+      if (!cloudLastSeen[m.key] || m.updated_at !== cloudLastSeen[m.key]) changed.push(m.key);
+    });
+    if (!changed.length) { cloudSetStatus('ok'); return; }
+    if (cloudIsUserEditing()) { cloudSetStatus('pending'); return; }
+    cloudFetchRows('key,value,updated_at').then(function(rows){
+      cloudApplyRows(rows.filter(function(r){ return changed.indexOf(r.key) !== -1; }), 'poll');
+      cloudSetStatus('ok');
+    });
+  }).catch(function(e){ cloudSetStatus('err'); });
+}
+function cloudSetStatus(state) {
+  var el = document.getElementById('cloudSyncDot');
+  var tx = document.getElementById('cloudSyncText');
+  if (!el || !tx) return;
+  var map = {
+    ok:      ['#10b981', '云端已同步'],
+    saving:  ['#f59e0b', '同步中…'],
+    pending: ['#f59e0b', '有更新待应用'],
+    err:     ['#ef4444', '云端连接异常'],
+    off:     ['#6b7280', '本地模式']
+  };
+  var m = map[state] || map.off;
+  el.style.background = m[0];
+  tx.textContent = m[1];
+}
+function cloudInit() {
+  if (!cloudSyncEnabled()) { cloudSetStatus('off'); return; }
+  cloudFetchRows('key,value,updated_at').then(function(rows){
+    if (rows && rows.length) cloudApplyRows(rows, 'init');
+    cloudSyncReady = true;
+    if (!rows || !rows.length) cloudPushAll();
+    cloudSetStatus('ok');
+    setInterval(cloudPoll, CLOUD_SYNC.pollMs);
+  }).catch(function(e){
+    console.warn('[云同步] 初始化失败，30秒后重试:', e);
+    cloudSetStatus('err');
+    setTimeout(cloudInit, 30000);
+  });
+}
+
+/* 包装保存函数：本地保存后自动推送云端 */
+var _origSaveToStorage = saveToStorage;
+saveToStorage = function() {
+  _origSaveToStorage.apply(this, arguments);
+  cloudSchedulePush();
+};
+var _origSaveSalesData = saveSalesData;
+saveSalesData = function() {
+  _origSaveSalesData.apply(this, arguments);
+  cloudSchedulePush();
+};
+
+document.addEventListener('DOMContentLoaded', function() {
+  var footer = document.querySelector('.sidebar-footer');
+  if (footer && !document.getElementById('cloudSyncDot')) {
+    var bar = document.createElement('div');
+    bar.id = 'cloudSyncBar';
+    bar.style.cssText = 'display:flex;align-items:center;gap:6px;margin-bottom:8px;font-size:11px;color:rgba(255,255,255,0.5)';
+    bar.innerHTML = '<span id="cloudSyncDot" style="width:7px;height:7px;border-radius:50%;background:#6b7280;flex-shrink:0"></span><span id="cloudSyncText">连接中…</span>';
+    footer.parentNode.insertBefore(bar, footer);
+  }
+  cloudInit();
+});
 </script>
 
 
