@@ -3,7 +3,6 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="robots" content="noindex, nofollow">
 <title>Overseas Inventory Dashboard v10.0</title>
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; font-family: Helvetica, Arial, sans-serif !important; }
@@ -543,7 +542,8 @@ tbody tr.row-in-transit:hover { background: #fef9e7; }
   overflow: auto;
 }
 #sectionInventory table thead th,
-#sectionTimeline table thead th { top: 0; }
+#sectionTimeline table thead tr:first-child th { top: 0; }
+#sectionTimeline .matrix-table thead tr:nth-child(2) th.sub-header { top: var(--timeline-header-row-height); }
 @media (max-width: 720px) {
   .sales-multi-option-list { grid-template-columns: 1fr; }
   .sales-multi-range { grid-template-columns: 1fr 1fr; }
@@ -1435,99 +1435,11 @@ h2, h3, .panel-header h2, .modal-header h3, .sales-trend-section h3 { font-size:
 .sales-promo-tier-badge.orange { background: #ffd7a3; }
 .sales-promo-tier-badge.gray { background: #d7d9de; }
 
-
-/* ── Login Overlay ── */
-#loginOverlay {
-  position: fixed; inset: 0; z-index: 99999;
-  background: linear-gradient(135deg, #1a1d29 0%, #2d3148 50%, #1a1d29 100%);
-  display: flex; align-items: center; justify-content: center;
-  font-family: Helvetica, Arial, sans-serif;
-}
-#loginOverlay.hidden { display: none !important; }
-.login-container {
-  background: #fff; border-radius: 16px; box-shadow: 0 25px 80px rgba(0,0,0,0.35);
-  width: 420px; max-width: 92vw; overflow: hidden;
-}
-.login-header {
-  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-  color: #fff; padding: 32px 36px; text-align: center;
-}
-.login-header .login-icon {
-  width: 56px; height: 56px; background: rgba(255,255,255,0.18);
-  border-radius: 14px; display: inline-flex; align-items: center; justify-content: center;
-  font-size: 28px; margin-bottom: 14px;
-}
-.login-header h2 { font-size: 22px; font-weight: 700; margin: 0 0 6px; letter-spacing: -0.02em; }
-.login-header p { font-size: 13px; opacity: 0.85; margin: 0; }
-.login-body { padding: 36px; }
-.login-body .form-group { margin-bottom: 22px; }
-.login-body .form-group label {
-  display: block; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 8px;
-}
-.login-body .form-group input {
-  width: 100%; padding: 12px 14px; border: 1.5px solid #d1d5db;
-  border-radius: 10px; font-size: 14px; outline: none; transition: all 0.2s;
-  background: #f9fafb;
-}
-.login-body .form-group input:focus {
-  border-color: #2563eb; background: #fff;
-  box-shadow: 0 0 0 4px rgba(37,99,235,0.1);
-}
-.login-body .form-group input.error { border-color: #ef4444; background: #fef2f2; }
-.login-error {
-  background: #fef2f2; color: #dc2626; padding: 10px 14px; border-radius: 8px;
-  font-size: 13px; margin-bottom: 18px; display: none; align-items: center; gap: 8px;
-}
-.login-error.show { display: flex; }
-.login-btn {
-  width: 100%; padding: 13px; background: #2563eb; color: #fff; border: none;
-  border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer;
-  transition: all 0.2s; letter-spacing: 0.01em;
-}
-.login-btn:hover { background: #1d4ed8; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(37,99,235,0.35); }
-.login-btn:active { transform: translateY(0); }
-.login-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; box-shadow: none; }
-.login-footer { text-align: center; padding: 0 36px 28px; font-size: 12px; color: #9ca3af; }
-.logout-btn {
-  display: inline-flex; align-items: center; gap: 4px;
-  padding: 5px 12px; background: rgba(239,68,68,0.1); color: #ef4444;
-  border: 1px solid rgba(239,68,68,0.25); border-radius: 6px;
-  font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.2s;
-  margin-left: 8px;
-}
-.logout-btn:hover { background: rgba(239,68,68,0.18); }
-
-
 </style>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 </head>
 <body>
-<div id="loginOverlay">
-  <div class="login-container">
-    <div class="login-header">
-      <div class="login-icon">📊</div>
-      <h2>库存管理看板</h2>
-      <p>请登录以访问看板数据</p>
-    </div>
-    <div class="login-body">
-      <div class="login-error" id="loginError">
-        <span>⚠️</span> <span id="loginErrorText">账号或密码错误</span>
-      </div>
-      <div class="form-group">
-        <label>账号</label>
-        <input type="email" id="loginEmail" placeholder="请输入账号邮箱" autocomplete="username">
-      </div>
-      <div class="form-group">
-        <label>密码</label>
-        <input type="password" id="loginPassword" placeholder="请输入密码" autocomplete="current-password">
-      </div>
-      <button class="login-btn" id="loginBtn" onclick="doLogin()">登 录</button>
-    </div>
-    <div class="login-footer">受保护的看板 · 仅限授权用户访问</div>
-  </div>
-</div>
-
 <aside class="sidebar">
   <div class="sidebar-logo">
     <span data-i18n="sidebar_title">库存看板</span>
@@ -1555,7 +1467,6 @@ h2, h3, .panel-header h2, .modal-header h3, .sales-trend-section h3 { font-size:
     <div class="header-actions">
       <button class="btn btn-outline" onclick="exportXLSX()"><span data-i18n="btn_export_xlsx">导出 XLSX</span></button>
       <button class="btn btn-primary" onclick="openAddModal()"><span data-i18n="btn_add_record">新增记录</span></button>
-    <button class="logout-btn" onclick="doLogout()">退出登录</button>
     </div>
   </div>
 
@@ -2904,6 +2815,27 @@ function performUndo(logId) {
         rec.shipmentPlans = rec.shipmentPlans.filter(function(p){ return p.id !== item.planId; });
       }
     }
+  } else if (p.type === 'promo_import') {
+    // Restore promotion data from snapshot
+    if (p.snapshot) {
+      salesPromoData = JSON.parse(JSON.stringify(p.snapshot));
+      saveSalesData();
+      renderSalesOverview();
+    }
+  } else if (p.type === 'sales_edit' || p.type === 'sales_upload') {
+    // Restore sales data from snapshot (snapshot is full salesData deep copy)
+    if (p.snapshot) {
+      salesData = JSON.parse(JSON.stringify(p.snapshot));
+      saveSalesData();
+      renderSalesDashboard();
+    }
+  } else if (p.type === 'sales_reset') {
+    // Restore all sales data from snapshot
+    if (p.snapshot) {
+      salesData = JSON.parse(JSON.stringify(p.snapshot));
+      saveSalesData();
+      renderSalesDashboard();
+    }
   } else {
     showToast(t('toast_type_not_supported'), 'warning'); return;
   }
@@ -4155,6 +4087,7 @@ function saveRecord() {
   const shipMethod = document.getElementById('editShipMethod').value || null;
   if (!sku) { showToast(t('toast_enter_sku'), 'error'); return; }
   if (mode === 'transit' && transit <= 0) { showToast(t('toast_transit_gt_zero'), 'error'); return; }
+  var recordsSnapshot = JSON.parse(JSON.stringify(records));
   if (id) {
     const target = records.find(r => r.id === parseInt(id));
     if (target) {
@@ -4172,11 +4105,13 @@ function saveRecord() {
       target.eta = eta;
       target.status = status;
       target.shipMethod = shipMethod;
-      addLog({ sku: target.sku, warehouse: target.warehouse, action: t('log_action_manual_edit'), qty: transit||stock, type: 'edit', undoPayload: null });
+      var undoPayload = { type: 'bulk_import', snapshot: recordsSnapshot };
+      addLog({ sku: target.sku, warehouse: target.warehouse, action: t('log_action_manual_edit'), qty: transit||stock, type: 'edit', undoPayload: undoPayload });
     }
   } else {
     records.push({ id:++recordIdCounter, sku, warehouse, stock, transit, eta, status, shipMethod, shipmentPlans:[], ean:ean || getEan(sku), channel:channel, source:'manual', createdAt:new Date().toISOString() });
-    addLog({ sku: sku, warehouse: warehouse, action: mode==='transit'?t('log_action_new_transit'):t('log_action_new_record'), qty: transit||stock, type: 'edit', undoPayload: null });
+    var undoPayload2 = { type: 'bulk_import', snapshot: recordsSnapshot };
+    addLog({ sku: sku, warehouse: warehouse, action: mode==='transit'?t('log_action_new_transit'):t('log_action_new_record'), qty: transit||stock, type: 'edit', undoPayload: undoPayload2 });
   }
   closeModal();
   saveToStorage();
@@ -4321,6 +4256,7 @@ function handleInventoryUpdateFile(input) {
 
 function applyInventoryUpdateRows(rows) {
   if (!rows || rows.length < 2) { showToast('模板中没有可更新的数据', 'warning'); return; }
+  var recordsSnapshot = JSON.parse(JSON.stringify(records));
   const header = rows[0].map(function(v){ return String(v || '').trim().toLowerCase().replace(/\s+/g,''); });
   const findCol = function(names) {
     for (const n of names) { const i = header.indexOf(n); if (i >= 0) return i; }
@@ -4356,9 +4292,9 @@ function applyInventoryUpdateRows(rows) {
     if (c.status >= 0) target.status = String(row[c.status] || '').trim() || null;
     if (c.ship >= 0) target.shipMethod = String(row[c.ship] || '').trim() || null;
   }
-  addLog({sku:'批量更新',warehouse:'-',action:'库存信息批量更新',qty:updated+created,type:'edit',undoPayload:null});
+  addLog({sku:'批量更新',warehouse:'-',action:'库存信息批量更新',qty:updated+created,type:'edit',undoPayload:{ type: 'bulk_import', snapshot: recordsSnapshot }});
   saveToStorage(); renderAll();
-  showToast('批量更新完成：更新 ' + updated + ' 条，新增 ' + created + ' 条' + (skipped ? '，跳过 ' + skipped + ' 条' : ''), 'success');
+  showToast('批量更新完成：更新 ' + updated + ' 条，新增 ' + created + ' 条' + (skipped ? '，跳过 ' + skipped + ' 条' : ''), 'success', function(){ performUndoBySnapshot({ type: 'bulk_import', snapshot: recordsSnapshot }); });
 }
 
 function normalizeDateValue(value) {
@@ -4691,10 +4627,34 @@ function performUndoBySnapshot(payload) {
         rec.shipmentPlans = rec.shipmentPlans.filter(function(p){ return p.id !== item.planId; });
       }
     }
+  } else if (payload.type === 'promo_import') {
+    // Restore promotion data from snapshot
+    salesPromoData = JSON.parse(JSON.stringify(payload.snapshot));
+    saveSalesData();
+    renderSalesOverview();
+  } else if (payload.type === 'sales_edit' || payload.type === 'sales_upload') {
+    // Restore sales data from snapshot
+    salesData = JSON.parse(JSON.stringify(payload.snapshot));
+    saveSalesData();
+    renderSalesDashboard();
+  } else if (payload.type === 'sales_reset') {
+    // Restore all sales data from snapshot
+    salesData = JSON.parse(JSON.stringify(payload.snapshot));
+    saveSalesData();
+    renderSalesDashboard();
   }
   saveToStorage();
   renderAll();
   showToast(t('toast_bulk_undone'), 'warning');
+}
+
+function performPromoUndoBySnapshot(snapshot) {
+  if (snapshot) {
+    salesPromoData = JSON.parse(JSON.stringify(snapshot));
+    saveSalesData();
+    renderSalesOverview();
+    showToast(t('toast_undone_prefix').replace('%s', t('promo_log_import')), 'warning');
+  }
 }
 
 loadFromStorage();
@@ -5912,6 +5872,7 @@ function parsePromoWorkbook(workbook) {
 
 function applyPromoImport(parsed) {
   if (!parsed.records.length) { showToast(t('promo_import_empty'), 'warning'); return; }
+  const snapshot = JSON.parse(JSON.stringify(salesPromoData));
   const existingByKey = new Map();
   salesPromoData.forEach(function(record, index){ existingByKey.set(promoRecordKey(record), index); });
   let added = 0, updated = 0;
@@ -5928,8 +5889,9 @@ function applyPromoImport(parsed) {
   });
   saveSalesData();
   renderSalesOverview();
-  addLog({sku:'', warehouse:'', action:t('promo_log_import') + ' (' + parsed.records.length + ')', qty:parsed.records.length, type:'promo_import'});
-  showToast(t('promo_import_success').replace('%s', added).replace('%s', updated).replace('%s', parsed.skipped), 'success');
+  var undoPayload = { type: 'promo_import', snapshot: snapshot };
+  addLog({sku:'', warehouse:'', action:t('promo_log_import') + ' (' + parsed.records.length + ')', qty:parsed.records.length, type:'promo_import', undoPayload: undoPayload});
+  showToast(t('promo_import_success').replace('%s', added).replace('%s', updated).replace('%s', parsed.skipped), 'success', function(){ performPromoUndoBySnapshot(snapshot); });
 }
 
 function handlePromoUpload(input) {
@@ -7571,93 +7533,6 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 
-
-<script>
-/* ── Authentication ── */
-const VALID_EMAIL_HASH = 'ce1f947ab434b7357150c619c68ea8500c67dea84672d7f8add7faba9ba1bebc';
-const VALID_PASSWORD_HASH = '6e13186cff034704fe4c158c9ca0a98a30deaae68dfedd17af2670448553f100';
-const SESSION_KEY = 'na_dashboard_auth_v2';
-
-async function sha256(str) {
-  const encoder = new TextEncoder();
-  const data = encoder.encode(str);
-  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-}
-
-function checkAuth() {
-  const session = sessionStorage.getItem(SESSION_KEY);
-  if (session === 'authenticated') {
-    document.getElementById('loginOverlay').classList.add('hidden');
-    return true;
-  }
-  document.getElementById('loginOverlay').classList.remove('hidden');
-  return false;
-}
-
-async function doLogin() {
-  const email = document.getElementById('loginEmail').value.trim().toLowerCase();
-  const password = document.getElementById('loginPassword').value;
-  const errorDiv = document.getElementById('loginError');
-  const errorText = document.getElementById('loginErrorText');
-  const btn = document.getElementById('loginBtn');
-
-  if (!email || !password) {
-    errorText.textContent = '请输入账号和密码';
-    errorDiv.classList.add('show');
-    return;
-  }
-
-  btn.disabled = true;
-  btn.textContent = '验证中...';
-
-  try {
-    const emailHash = await sha256(email);
-    const passwordHash = await sha256(password);
-
-    if (emailHash === VALID_EMAIL_HASH && passwordHash === VALID_PASSWORD_HASH) {
-      sessionStorage.setItem(SESSION_KEY, 'authenticated');
-      document.getElementById('loginOverlay').classList.add('hidden');
-      errorDiv.classList.remove('show');
-      document.getElementById('loginPassword').value = '';
-    } else {
-      errorText.textContent = '账号或密码错误，请重试';
-      errorDiv.classList.add('show');
-      document.getElementById('loginPassword').value = '';
-      document.getElementById('loginPassword').classList.add('error');
-      setTimeout(function() { document.getElementById('loginPassword').classList.remove('error'); }, 1500);
-    }
-  } catch(e) {
-    errorText.textContent = '验证过程出错，请重试';
-    errorDiv.classList.add('show');
-  }
-
-  btn.disabled = false;
-  btn.textContent = '登 录';
-}
-
-function doLogout() {
-  sessionStorage.removeItem(SESSION_KEY);
-  location.reload();
-}
-
-document.addEventListener('DOMContentLoaded', function() {
-  var pwField = document.getElementById('loginPassword');
-  var emailField = document.getElementById('loginEmail');
-  if (pwField) {
-    pwField.addEventListener('keydown', function(e) {
-      if (e.key === 'Enter') doLogin();
-    });
-  }
-  if (emailField) {
-    emailField.addEventListener('keydown', function(e) {
-      if (e.key === 'Enter') document.getElementById('loginPassword').focus();
-    });
-  }
-  checkAuth();
-});
-</script>
 
 </body>
 </html>
